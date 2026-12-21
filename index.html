@@ -204,6 +204,14 @@ textarea.typebox{width:100%;font-size:15px;padding:12px;border-radius:0 0 18px 1
             </select>
           </label>
           <div style="height:12px"></div>
+          <h2 class="sec">High-accuracy dictation — Whisper</h2>
+          <p class="meta">Paste your OpenAI API key to transcribe your answers with Whisper (far better with medical terms — it is given this station's vocabulary as a hint). The key is stored <b>only on this device</b> and is sent only to OpenAI. Without a key, browser dictation is used.</p>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <input id="oaiKey" type="password" placeholder="sk-…" autocomplete="off" style="flex:1;font-size:14.5px;padding:10px;border-radius:9px;border:1px solid var(--line)">
+            <button class="btn" style="padding:10px 16px" onclick="saveKey()">Save</button>
+          </div>
+          <p class="meta" id="keyStat" style="margin-top:6px"></p>
+          <div style="height:12px"></div>
           <button class="btn ghost" style="width:100%" onclick="testVoice(this)">🔊 &nbsp;Test the examiner's voice</button>
           <div style="height:12px"></div>
           <button class="btn gold" style="width:100%" onclick="startExam()">▶ &nbsp;Start the station</button>
@@ -404,9 +412,46 @@ function speak(text, done, audioFiles){
   speakTTS(text, done);
 }
 
+
+/* ---------- Whisper (high-accuracy transcription) ---------- */
+const VOCAB = "PICU, tetralogy of Fallot, junctional ectopic tachycardia, JET, AV dissociation, narrow QRS, atrial wire electrogram, adenosine, cardioversion, catecholamines, epinephrine, milrinone, amiodarone, procainamide, atrial pacing, AAI, DDD, AV synchrony, hypothermia, shivering, echocardiogram, residual VSD, RVOT obstruction, restrictive physiology, tamponade, preload, inodilator, mean airway pressure, afterload, VA-ECMO, ECMO, chylothorax, triglycerides, lymphocytes, chylomicrons, MCT diet, octreotide, albumin, immunoglobulin, antithrombin, pleurodesis, thoracic duct ligation, Doppler ultrasound, thrombosis.";
+function saveKey(){
+  const v = document.getElementById("oaiKey").value.trim();
+  if(v){ localStorage.setItem("osce-oai-key", v); document.getElementById("keyStat").textContent = "✓ Whisper key saved on this device — it will transcribe your answers."; }
+  else { localStorage.removeItem("osce-oai-key"); document.getElementById("keyStat").textContent = "Key cleared — browser dictation will be used."; }
+}
+(function(){ const k = localStorage.getItem("osce-oai-key"); if(k){ document.getElementById("keyStat").textContent = "✓ Whisper key is saved on this device."; } })();
+let mediaRec = null, recChunks = [], recBlobs = [];
+async function startRecording(){
+  recBlobs[qi] = null;
+  if(!("MediaRecorder" in window) || !localStorage.getItem("osce-oai-key")) return;
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    recChunks = [];
+    mediaRec = new MediaRecorder(stream);
+    mediaRec.ondataavailable = e => { if(e.data.size) recChunks.push(e.data); };
+    mediaRec.onstop = ()=>{ stream.getTracks().forEach(t=>t.stop()); if(recChunks.length) recBlobs[qi] = new Blob(recChunks, {type: mediaRec.mimeType || "audio/webm"}); };
+    mediaRec.start(1000);
+  }catch(_){ mediaRec = null; }
+}
+function stopRecording(){ if(mediaRec && mediaRec.state !== "inactive"){ try{ mediaRec.stop(); }catch(_){} } mediaRec = null; }
+async function whisperTranscribe(blob){
+  const key = localStorage.getItem("osce-oai-key"); if(!key || !blob) return null;
+  const ext = (blob.type.includes("mp4") ? "mp4" : blob.type.includes("ogg") ? "ogg" : blob.type.includes("wav") ? "wav" : "webm");
+  const fd = new FormData();
+  fd.append("file", blob, "answer." + ext);
+  fd.append("model", "whisper-1");
+  fd.append("language", "en");
+  fd.append("prompt", VOCAB);
+  const r = await fetch("https://api.openai.com/v1/audio/transcriptions", { method:"POST", headers:{ "Authorization":"Bearer " + key }, body: fd });
+  if(!r.ok) throw new Error("Whisper " + r.status);
+  const j = await r.json();
+  return (j.text || "").trim();
+}
+
 /* ---------- exam flow ---------- */
 function startExam(){
-  qi = 0; answers = STATION.questions.map(()=>"");
+  qi = 0; answers = STATION.questions.map(()=>""); recBlobs = [];
   show("v-exam");
   $("steps").innerHTML = STATION.questions.map(()=>'<div class="step"></div>').join("");
   if(document.getElementById("ttsSel").value==="human"){ examAudio.src = "audio/start.mp3"; examAudio.play().catch(()=>{}); }
@@ -428,7 +473,7 @@ function loadQuestion(){
   document.getElementById("typebox").classList.toggle("hide", !typing);
   document.getElementById("transcript").classList.toggle("hide", typing);
   document.getElementById("micBtn").style.display = typing ? "none" : "";
-  speak((q.newInfo? "New information. "+q.newInfo+" ":"") + q.text, ()=>{ if(SR && !typing) startMic(); }, q.audio);
+  speak((q.newInfo? "New information. "+q.newInfo+" ":"") + q.text, ()=>{ if(!typing){ if(SR) startMic(); startRecording(); } }, q.audio);
   startTimer(q.secs);
   beep(660, .1);
 }
@@ -493,6 +538,7 @@ function setMicUI(){
 function toggleMic(){ listening ? stopMic() : startMic(); }
 function nextQuestion(){
   clearInterval(timerInt);
+  stopRecording();
   if("speechSynthesis" in window) speechSynthesis.cancel();
   answers[qi] = (finalText + " " + $("typebox").value.trim()).trim();
   stopMic();
@@ -543,9 +589,23 @@ function scoreItem(item, txt){
   }
   return {got:0, heard:[], total:0};
 }
-function finish(){
+async function finish(){
   if(document.getElementById("ttsSel").value==="human"){ examAudio.src = "audio/end.mp3"; examAudio.play().catch(()=>{}); }
   show("v-results");
+  const hasKey = !!localStorage.getItem("osce-oai-key");
+  await new Promise(r=>setTimeout(r, 500));
+  if(hasKey && recBlobs.some(Boolean)){
+    document.getElementById("scoreN").textContent = "…";
+    document.getElementById("globalRating").textContent = "Transcribing your answers with Whisper…";
+    for(let i=0;i<answers.length;i++){
+      if(recBlobs[i]){
+        try{ const t = await whisperTranscribe(recBlobs[i]); if(t) answers[i] = fixASR(t); }catch(_){}
+      }
+    }
+  }
+  renderScores();
+}
+function renderScores(){
   let total=0, html="", crit=[];
   const domains={};
   const q2 = norm(answers[1]);
