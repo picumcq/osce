@@ -183,7 +183,12 @@ textarea.typebox{width:100%;font-size:15px;padding:12px;border-radius:0 0 18px 1
         <div class="card pad" style="margin-top:16px">
           <h2 class="sec">Examination settings</h2>
           <label class="meta">Examiner voice
-            <select id="ttsSel" style="margin-left:6px"><option value="on">On — reads questions</option><option value="off">Off</option></select>
+            <select id="ttsSel" style="margin-left:6px">
+              <option value="natural">Natural — light, normal speed</option>
+              <option value="male">Male examiner</option>
+              <option value="female">Female examiner</option>
+              <option value="off">Off</option>
+            </select>
           </label>
           <div style="height:12px"></div>
           <button class="btn gold" style="width:100%" onclick="startExam()">▶ &nbsp;Start the station</button>
@@ -267,41 +272,41 @@ const STATION = {
     { n:1, domain:"Data-Gathering", marks:20, secs:150,
       text:"What is the rhythm, and how do you confirm it?",
       items:[
-        {t:"Junctional ectopic tachycardia (JET)", mark:7, key:true, any:["junctional ectopic","jet","junctional tachycardia"]},
-        {t:"AV dissociation with ventricular rate greater than atrial rate, and a narrow QRS", mark:7, key:true, any:["av dissociation","atrioventricular dissociation","ventricular rate faster","ventricular rate greater","narrow qrs","narrow complex"]},
-        {t:"Gradual onset (warm-up); no response to adenosine or cardioversion", mark:3, any:["warm-up","warm up","gradual onset","adenosine","does not respond","no response to"]},
-        {t:"Atrial electrogram from the temporary (epicardial) wires confirms AV dissociation", mark:3, any:["atrial wire","atrial electrogram","epicardial wire","temporary wire","atrial lead"]}
+        {t:"Junctional ectopic tachycardia (JET)", mark:7, key:true, concepts:[["junctional ectopic","jet","junctional tachycardia","junctional"]]},
+        {t:"AV dissociation with ventricular rate greater than atrial rate, and a narrow QRS", mark:7, key:true, concepts:[["av dissociation","atrioventricular dissociation","dissociation"],["ventricular rate faster","faster than the atrial","ventricular rate greater","faster than atrial"],["narrow qrs","narrow complex"]]},
+        {t:"Gradual onset (warm-up); no response to adenosine or cardioversion", mark:3, concepts:[["warm up","warm-up","gradual onset","warms up","warming up"],["adenosine","does not respond","no response","not respond","unresponsive"]]},
+        {t:"Atrial electrogram from the temporary (epicardial) wires confirms AV dissociation", mark:3, concepts:[["atrial wire","atrial electrogram","epicardial wire","temporary wire","atrial lead","atrial ecg","wire electrogram"]]}
       ]},
     { n:2, domain:"Decision-Making", marks:30, secs:150,
       text:"How do you treat it, in order?",
       items:[
-        {t:"Treat the triggers: fever, pain, light sedation, low K / Mg / Ca, acidosis, hypovolaemia", mark:6, key:true, count:["fever","temperature","pain","sedation","potassium","magnesium","calcium","acidosis","hypovolem","hypovolaem","volume"], need:3},
-        {t:"Reduce catecholamines as far as blood pressure allows", mark:6, key:true, all:["reduce|wean|decrease|lower","epinephrine|adrenaline|catecholamine|inotrope"]},
-        {t:"Cool to a controlled 34–35 °C, with sedation and muscle relaxation to prevent shivering", mark:6, key:true, any:["cool","34","35","shivering","hypothermia"]},
-        {t:"Atrial pacing (AAI, or DDD if AV block) just above the junctional rate to restore AV synchrony", mark:6, key:true, any:["pacing","pace the atrium","aai","ddd","av synchrony","overdrive"]},
-        {t:"Amiodarone 5 mg/kg slowly (procainamide is an alternative — do not combine)", mark:3, any:["amiodarone","procainamide"]},
-        {t:"States that DC cardioversion is NOT effective for an automatic rhythm", mark:3, any:["cardioversion is not","cardioversion won't","cardioversion does not work","cardioversion doesn't work","not effective","automatic rhythm","will not work"]}
+        {t:"Treat the triggers: fever, pain, light sedation, low K / Mg / Ca, acidosis, hypovolaemia", mark:6, key:true, countConcepts:[["fever","temperature"],["pain"],["sedation","sedate"],["potassium"],["magnesium"],["calcium"],["acidosis","acidotic"],["hypovolem","hypovolaem","volume","fluid"]], fullAt:3},
+        {t:"Reduce catecholamines as far as blood pressure allows", mark:6, key:true, concepts:[["reduce","wean","decrease","lower","minimise","minimize","cut down"],["epinephrine","adrenaline","catecholamine","inotrope","infusion"]]},
+        {t:"Cool to a controlled 34–35 °C, with sedation and muscle relaxation to prevent shivering", mark:6, key:true, concepts:[["cool","cooling","hypothermia","temperature control","target temperature"],["34","35","thirty four","thirty five"],["shivering","paralys","muscle relax","sedation"]]},
+        {t:"Atrial pacing (AAI, or DDD if AV block) just above the junctional rate to restore AV synchrony", mark:6, key:true, concepts:[["pacing","pace","paced","pacer"],["aai","ddd","av synchrony","atrioventricular synchrony","overdrive","synchrony"]]},
+        {t:"Amiodarone 5 mg/kg slowly (procainamide is an alternative — do not combine)", mark:3, concepts:[["amiodarone","procainamide"]]},
+        {t:"States that DC cardioversion is NOT effective for an automatic rhythm", mark:3, concepts:[["cardioversion","cardiovert","dc shock","synchronised shock","synchronized shock"],["not effective","ineffective","won't work","will not work","does not work","doesn't work","no response","automatic"]]}
       ]},
     { n:3, domain:"Reasoning & Analytical", marks:20, secs:150,
       text:"He is still in low output after rate control. What will you look for?",
       items:[
-        {t:"Urgent echo: residual VSD, RVOT obstruction, RV restrictive physiology, tamponade", mark:6, key:true, all:["echo","residual|rvot|obstruction|restrictive|tamponade"]},
-        {t:"Low-output bundle: preload to RV need, inodilator, lowest effective airway pressure, afterload control", mark:3, count:["preload","inodilator","milrinone","airway pressure","afterload"], need:2},
-        {t:"Avoids overdistension and high mean airway pressure, which raise RV afterload", mark:3, any:["mean airway","overdistension","overdistend","high airway pressure","rv afterload"]},
-        {t:"Checks chest drains, haemoglobin, calcium and adrenal function", mark:2, count:["drain","hemoglobin","haemoglobin","calcium","adrenal","cortisol"], need:2},
-        {t:"Early VA-ECMO and catheter or surgical re-look if refractory", mark:6, key:true, any:["ecmo","catheter","re-look","relook","re-exploration","take him back","surgical exploration"]}
+        {t:"Urgent echo: residual VSD, RVOT obstruction, RV restrictive physiology, tamponade", mark:6, key:true, concepts:[["echo","echocardiogram","echocardiography"],["residual","rvot","obstruction","restrictive","tamponade","lesion","vsd"]]},
+        {t:"Low-output bundle: preload to RV need, inodilator, lowest effective airway pressure, afterload control", mark:3, countConcepts:[["preload","filling","volume"],["inodilator","milrinone"],["airway pressure","mean airway","peep"],["afterload"]], fullAt:2},
+        {t:"Avoids overdistension and high mean airway pressure, which raise RV afterload", mark:3, concepts:[["overdistension","overdistend","mean airway","high airway pressure","high pressures","airway pressure"],["rv afterload","right ventricular afterload","afterload","avoid"]]},
+        {t:"Checks chest drains, haemoglobin, calcium and adrenal function", mark:2, countConcepts:[["drain"],["hemoglobin","haemoglobin","hb"],["calcium"],["adrenal","cortisol"]], fullAt:2},
+        {t:"Early VA-ECMO and catheter or surgical re-look if refractory", mark:6, key:true, concepts:[["ecmo"],["cath","catheter","re-look","relook","re-exploration","surgical","take back","theatre","operating room","reopen"]], weights:[0.65,0.35]}
       ]},
     { n:4, domain:"Decision-Making", marks:30, secs:150,
       text:"On day 6, after feeds start, the chest drain gives 30 mL/kg/day of milky fluid. What is it, how do you prove it, and how do you manage it?",
       newInfo:"Drain fluid: triglycerides 3.2 mmol/L, white cells 2,400 with 92% lymphocytes.",
       items:[
-        {t:"Chylothorax", mark:6, key:true, any:["chylothorax","chyle","chylous"]},
-        {t:"Proof: fluid triglycerides >1.1 mmol/L (100 mg/dL), lymphocytes >80%, or chylomicrons", mark:6, key:true, count:["triglyceride","1.1","100 mg","lymphocyte","chylomicron"], need:2},
-        {t:"Drain the effusion, then a fat-free or MCT-based feed; nil by mouth with TPN if output stays high", mark:6, key:true, all:["drain","mct|fat-free|fat free|nil by mouth|npo|tpn|medium chain"]},
-        {t:"Doppler ultrasound for SVC or upper-limb venous thrombosis; checks raised right-sided pressures", mark:3, any:["doppler","thrombosis","svc","venous thrombosis","ultrasound"]},
-        {t:"Octreotide IV infusion (3 mcg/kg/h, titrated to max 10) if high output continues after diet change", mark:3, any:["octreotide"]},
-        {t:"Replaces losses: albumin, fluid, electrolytes, immunoglobulin and antithrombin; watches for infection and clots", mark:3, count:["albumin","immunoglobulin","antithrombin","electrolyte","replace"], need:2},
-        {t:"Refractory: lymphatic imaging and embolisation, thoracic duct ligation or pleurodesis", mark:3, any:["embolisation","embolization","ligation","pleurodesis","lymphatic imaging","thoracic duct"]}
+        {t:"Chylothorax", mark:6, key:true, concepts:[["chylothorax","chyle","chylous"]]},
+        {t:"Proof: fluid triglycerides >1.1 mmol/L (100 mg/dL), lymphocytes >80%, or chylomicrons", mark:6, key:true, countConcepts:[["triglyceride"],["1.1","100 mg","100 milligram"],["lymphocyte"],["chylomicron"]], fullAt:2},
+        {t:"Drain the effusion, then a fat-free or MCT-based feed; nil by mouth with TPN if output stays high", mark:6, key:true, concepts:[["drain","drainage","chest drain","tube"],["mct","fat free","fat-free","medium chain","nil by mouth","npo","tpn","low fat","monogen"]]},
+        {t:"Doppler ultrasound for SVC or upper-limb venous thrombosis; checks raised right-sided pressures", mark:3, concepts:[["doppler","ultrasound","scan"],["thrombosis","thrombus","clot","svc","venous","vein"]]},
+        {t:"Octreotide IV infusion (3 mcg/kg/h, titrated to max 10) if high output continues after diet change", mark:3, concepts:[["octreotide"]]},
+        {t:"Replaces losses: albumin, fluid, electrolytes, immunoglobulin and antithrombin; watches for infection and clots", mark:3, countConcepts:[["albumin"],["immunoglobulin","ivig"],["antithrombin"],["electrolyte"],["replace","replacement","fluid"]], fullAt:2},
+        {t:"Refractory: lymphatic imaging and embolisation, thoracic duct ligation or pleurodesis", mark:3, concepts:[["embolisation","embolization","ligation","pleurodesis","lymphatic","thoracic duct","octreotide failed","surgery"]]}
       ]}
   ]
 };
@@ -326,12 +331,18 @@ function openStation(){ show("v-brief"); }
 /* ---------- examiner voice ---------- */
 let examVoice = null;
 function pickVoice(){
-  const vs = speechSynthesis.getVoices();
-  const pref = ["Google UK English Male","Daniel","Microsoft Ryan","Google UK English Female","Microsoft Sonia","Google US English","Samantha"];
+  const vs = speechSynthesis.getVoices(); if(!vs.length) return null;
+  const mode = document.getElementById("ttsSel").value;
+  const lists = {
+    natural: ["Microsoft Sonia","Google UK English Female","Samantha","Microsoft Aria","Zira"],
+    male: ["Microsoft Ryan","Daniel","Google UK English Male","Microsoft Guy","Alex"],
+    female: ["Microsoft Sonia","Google UK English Female","Samantha","Microsoft Jenny","Zira"]
+  };
+  const pref = lists[mode] || lists.natural;
   for(const p of pref){ const v = vs.find(v=>v.name.includes(p)); if(v) return v; }
   return vs.find(v=>v.lang && v.lang.startsWith("en-GB")) || vs.find(v=>v.lang && v.lang.startsWith("en")) || null;
 }
-if("speechSynthesis" in window){ speechSynthesis.onvoiceschanged = ()=>{ examVoice = pickVoice(); }; examVoice = pickVoice(); }
+if("speechSynthesis" in window){ speechSynthesis.onvoiceschanged = ()=>{ examVoice = pickVoice(); }; }
 function beep(freq=880, dur=0.12, delay=0){
   try{
     audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
@@ -342,14 +353,15 @@ function beep(freq=880, dur=0.12, delay=0){
   }catch(_){}
 }
 function speak(text, done){
-  if($("ttsSel").value!=="on" || !("speechSynthesis" in window)){ done && done(); return; }
+  if(document.getElementById("ttsSel").value==="off" || !("speechSynthesis" in window)){ done && done(); return; }
   speechSynthesis.cancel();
+  examVoice = pickVoice();
   const u = new SpeechSynthesisUtterance(text);
   if(examVoice) u.voice = examVoice;
-  u.lang = "en-GB"; u.rate = 0.94; u.pitch = 0.85;
-  $("exState").textContent = "EXAMINER — SPEAKING";
-  u.onend = ()=>{ $("exState").textContent = "EXAMINER"; done && done(); };
-  u.onerror = ()=>{ $("exState").textContent = "EXAMINER"; done && done(); };
+  u.lang = "en-GB"; u.rate = 1.04; u.pitch = 1.0;
+  document.getElementById("exState").textContent = "EXAMINER — SPEAKING";
+  u.onend = ()=>{ document.getElementById("exState").textContent = "EXAMINER"; done && done(); };
+  u.onerror = ()=>{ document.getElementById("exState").textContent = "EXAMINER"; done && done(); };
   speechSynthesis.speak(u);
 }
 
@@ -424,12 +436,39 @@ function nextQuestion(){
 }
 
 /* ---------- scoring ---------- */
-function norm(s){ return " " + s.toLowerCase().replace(/[^a-z0-9. ]/g," ").replace(/\s+/g," ") + " "; }
+const NUMWORDS = {zero:"0",one:"1",two:"2",three:"3",four:"4",five:"5",six:"6",seven:"7",eight:"8",nine:"9",ten:"10"};
+function stem(w){ return w.length>4 ? w.replace(/(ing|ed|es|s)$/,"") : w; }
+function norm(s){
+  s = " " + s.toLowerCase().replace(/[^a-z0-9. ]/g," ").replace(/\s+/g," ") + " ";
+  Object.entries(NUMWORDS).forEach(([w,n])=>{ s = s.replace(new RegExp(" "+w+" ","g"), " "+n+" "); });
+  return s;
+}
+function phraseHit(txt, phrase){
+  if(txt.includes(phrase)) return true;
+  const words = phrase.split(" ").filter(w=>w.length>2);
+  if(words.length<2) return false;
+  const toks = txt.split(" ");
+  return words.every(w=>{ const st = stem(w); return toks.some(tw=>stem(tw)===st); });
+}
+function conceptHit(txt, alts){ return alts.some(a=>phraseHit(txt, a)); }
 function scoreItem(item, txt){
-  if(item.any) return item.any.some(p=>txt.includes(p)) ? item.mark : 0;
-  if(item.all) return item.all.every(g=>g.split("|").some(p=>txt.includes(p))) ? item.mark : 0;
-  if(item.count){ const hits = item.count.filter(p=>txt.includes(p)).length; if(hits>=item.need) return item.mark; return hits>0 ? Math.round(item.mark/2) : 0; }
-  return 0;
+  if(item.concepts){
+    const w = item.weights || item.concepts.map(()=>1/item.concepts.length);
+    let frac = 0; const heard = [];
+    item.concepts.forEach((alts,i)=>{ if(conceptHit(txt, alts)){ frac += w[i]; heard.push(alts[0]); } });
+    let got = Math.round(item.mark * frac);
+    if(frac>0 && got===0) got = 1;
+    return {got, heard, total:item.concepts.length};
+  }
+  if(item.countConcepts){
+    let hits = 0; const heard = [];
+    item.countConcepts.forEach(alts=>{ if(conceptHit(txt, alts)){ hits++; heard.push(alts[0]); } });
+    const frac = Math.min(1, hits / item.fullAt);
+    let got = Math.round(item.mark * frac);
+    if(hits>0 && got===0) got = 1;
+    return {got, heard, total:item.countConcepts.length};
+  }
+  return {got:0, heard:[], total:0};
 }
 function finish(){
   show("v-results");
@@ -441,9 +480,10 @@ function finish(){
   STATION.questions.forEach((q, idx)=>{
     const txt = norm(answers[idx]); let qs=0, items="";
     q.items.forEach(it=>{
-      const got = scoreItem(it, txt); qs += got;
+      const r = scoreItem(it, txt); const got = r.got; qs += got;
       const cls = got===it.mark?"full":got>0?"part":"miss", sym = got===it.mark?"✓":got>0?"◐":"✗";
-      items += `<div class="item"><span class="ic ${cls}">${sym}</span><span>${it.key?'<span class="key">★</span> ':""}${it.t}</span><span class="mk">${got}/${it.mark}</span></div>`;
+      const heard = r.heard.length ? `<div style="font-size:12px;color:var(--muted);margin-top:2px">Heard: ${r.heard.join(" · ")}</div>` : "";
+      items += `<div class="item"><span class="ic ${cls}">${sym}</span><span>${it.key?'<span class="key">★</span> ':""}${it.t}${heard}</span><span class="mk">${got}/${it.mark}</span></div>`;
     });
     total += qs;
     domains[q.domain] = domains[q.domain] || [0,0]; domains[q.domain][0]+=qs; domains[q.domain][1]+=q.marks;
