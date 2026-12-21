@@ -211,6 +211,13 @@ textarea.typebox{width:100%;font-size:15px;padding:12px;border-radius:0 0 18px 1
             <button class="btn" style="padding:10px 16px" onclick="saveKey()">Save</button>
           </div>
           <p class="meta" id="keyStat" style="margin-top:6px"></p>
+          <div style="height:8px"></div>
+          <p class="meta">Shared access: if you were given an <b>access code</b> for the shared transcription service, enter it here instead — no personal key needed.</p>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <input id="accCode" type="text" placeholder="Access code" autocomplete="off" style="flex:1;font-size:14.5px;padding:10px;border-radius:9px;border:1px solid var(--line)">
+            <button class="btn" style="padding:10px 16px" onclick="saveCode()">Save</button>
+          </div>
+          <p class="meta" id="codeStat" style="margin-top:6px"></p>
           <div style="height:12px"></div>
           <button class="btn ghost" style="width:100%" onclick="testVoice(this)">🔊 &nbsp;Test the examiner's voice</button>
           <div style="height:12px"></div>
@@ -424,7 +431,7 @@ function saveKey(){
 let mediaRec = null, recChunks = [], recBlobs = [];
 async function startRecording(){
   recBlobs[qi] = null;
-  if(!("MediaRecorder" in window) || !localStorage.getItem("osce-oai-key")) return;
+  if(!("MediaRecorder" in window) || !transcriptionReady()) return;
   try{
     const stream = await navigator.mediaDevices.getUserMedia({audio:true});
     recChunks = [];
@@ -435,20 +442,35 @@ async function startRecording(){
   }catch(_){ mediaRec = null; }
 }
 function stopRecording(){ if(mediaRec && mediaRec.state !== "inactive"){ try{ mediaRec.stop(); }catch(_){} } mediaRec = null; }
+const PROXY_URL = ""; // set to the deployed worker URL to enable shared mode
+function saveCode(){
+  const v = document.getElementById("accCode").value.trim();
+  if(v){ localStorage.setItem("osce-access-code", v); document.getElementById("codeStat").textContent = "✓ Access code saved — shared transcription is on (when the service is live)."; }
+  else { localStorage.removeItem("osce-access-code"); document.getElementById("codeStat").textContent = "Access code cleared."; }
+}
+(function(){ if(localStorage.getItem("osce-access-code")) document.getElementById("codeStat").textContent = "✓ Access code is saved on this device."; })();
+function transcriptionReady(){ return !!localStorage.getItem("osce-oai-key") || (PROXY_URL && !!localStorage.getItem("osce-access-code")); }
 async function whisperTranscribe(blob){
-  const key = localStorage.getItem("osce-oai-key"); if(!key || !blob) return null;
+  const key = localStorage.getItem("osce-oai-key");
+  const code = localStorage.getItem("osce-access-code");
+  if((!key && !(PROXY_URL && code)) || !blob) return null;
   const ext = (blob.type.includes("mp4") ? "mp4" : blob.type.includes("ogg") ? "ogg" : blob.type.includes("wav") ? "wav" : "webm");
   const fd = new FormData();
   fd.append("file", blob, "answer." + ext);
-  fd.append("model", "whisper-1");
-  fd.append("language", "en");
-  fd.append("prompt", VOCAB);
-  const r = await fetch("https://api.openai.com/v1/audio/transcriptions", { method:"POST", headers:{ "Authorization":"Bearer " + key }, body: fd });
+  let url, headers;
+  if(PROXY_URL && code && !key){
+    url = PROXY_URL; headers = { "X-Access-Code": code };
+  } else {
+    fd.append("model", "whisper-1");
+    fd.append("language", "en");
+    fd.append("prompt", VOCAB);
+    url = "https://api.openai.com/v1/audio/transcriptions"; headers = { "Authorization":"Bearer " + key };
+  }
+  const r = await fetch(url, { method:"POST", headers, body: fd });
   if(!r.ok) throw new Error("Whisper " + r.status);
   const j = await r.json();
   return (j.text || "").trim();
 }
-
 /* ---------- exam flow ---------- */
 function startExam(){
   qi = 0; answers = STATION.questions.map(()=>""); recBlobs = [];
@@ -592,7 +614,7 @@ function scoreItem(item, txt){
 async function finish(){
   if(document.getElementById("ttsSel").value==="human"){ examAudio.src = "audio/end.mp3"; examAudio.play().catch(()=>{}); }
   show("v-results");
-  const hasKey = !!localStorage.getItem("osce-oai-key");
+  const hasKey = transcriptionReady();
   await new Promise(r=>setTimeout(r, 500));
   if(hasKey && recBlobs.some(Boolean)){
     document.getElementById("scoreN").textContent = "…";
