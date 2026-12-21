@@ -184,23 +184,10 @@ textarea.typebox{width:100%;font-size:15px;padding:12px;border-radius:0 0 18px 1
           <h2 class="sec">Examination settings</h2>
           <label class="meta">Examiner voice
             <select id="ttsSel" style="margin-left:6px">
-              <option value="human">Human voice — recorded examiner</option>
-              <option value="device">Device voice (robotic)</option>
-              <option value="off">Off — I'll read the questions myself</option>
-            </select>
-          </label>
-          <div style="height:10px"></div>
-          <label class="meta">How you answer
-            <select id="ansMode" style="margin-left:6px">
-              <option value="voice">🎙 By voice (dictation)</option>
-              <option value="type">⌨️ By typing</option>
-            </select>
-          </label>
-          <div style="height:10px"></div>
-          <label class="meta">Dictation language
-            <select id="recLang" style="margin-left:6px">
-              <option value="en-GB">English (UK)</option>
-              <option value="en-US">English (US)</option>
+              <option value="natural">Natural — light, normal speed</option>
+              <option value="male">Male examiner</option>
+              <option value="female">Female examiner</option>
+              <option value="off">Off</option>
             </select>
           </label>
           <div style="height:12px"></div>
@@ -249,7 +236,7 @@ textarea.typebox{width:100%;font-size:15px;padding:12px;border-radius:0 0 18px 1
           <div class="bars" id="bars"></div>
         </div>
         <div class="transcript" id="transcript"></div>
-        <textarea id="typebox" class="typebox hide" placeholder="Type your answer here, as you would say it to the examiner…"></textarea>
+        <textarea id="typebox" class="typebox hide" placeholder="Speech recognition is unavailable in this browser — type your answer here instead."></textarea>
       </div>
     </div>
   </div>
@@ -283,7 +270,7 @@ const STATION = {
   passMark: 70,
   questions: [
     { n:1, domain:"Data-Gathering", marks:20, secs:150,
-      text:"What is the rhythm, and how do you confirm it?", audio:["audio/q1.mp3"],
+      text:"What is the rhythm, and how do you confirm it?",
       items:[
         {t:"Junctional ectopic tachycardia (JET)", mark:7, key:true, concepts:[["junctional ectopic","jet","junctional tachycardia","junctional"]]},
         {t:"AV dissociation with ventricular rate greater than atrial rate, and a narrow QRS", mark:7, key:true, concepts:[["av dissociation","atrioventricular dissociation","dissociation"],["ventricular rate faster","faster than the atrial","ventricular rate greater","faster than atrial"],["narrow qrs","narrow complex"]]},
@@ -291,7 +278,7 @@ const STATION = {
         {t:"Atrial electrogram from the temporary (epicardial) wires confirms AV dissociation", mark:3, concepts:[["atrial wire","atrial electrogram","epicardial wire","temporary wire","atrial lead","atrial ecg","wire electrogram"]]}
       ]},
     { n:2, domain:"Decision-Making", marks:30, secs:150,
-      text:"How do you treat it, in order?", audio:["audio/q2.mp3"],
+      text:"How do you treat it, in order?",
       items:[
         {t:"Treat the triggers: fever, pain, light sedation, low K / Mg / Ca, acidosis, hypovolaemia", mark:6, key:true, countConcepts:[["fever","temperature"],["pain"],["sedation","sedate"],["potassium"],["magnesium"],["calcium"],["acidosis","acidotic"],["hypovolem","hypovolaem","volume","fluid"]], fullAt:3},
         {t:"Reduce catecholamines as far as blood pressure allows", mark:6, key:true, concepts:[["reduce","wean","decrease","lower","minimise","minimize","cut down"],["epinephrine","adrenaline","catecholamine","inotrope","infusion"]]},
@@ -301,7 +288,7 @@ const STATION = {
         {t:"States that DC cardioversion is NOT effective for an automatic rhythm", mark:3, concepts:[["cardioversion","cardiovert","dc shock","synchronised shock","synchronized shock"],["not effective","ineffective","won't work","will not work","does not work","doesn't work","no response","automatic"]]}
       ]},
     { n:3, domain:"Reasoning & Analytical", marks:20, secs:150,
-      text:"He is still in low output after rate control. What will you look for?", audio:["audio/q3.mp3"],
+      text:"He is still in low output after rate control. What will you look for?",
       items:[
         {t:"Urgent echo: residual VSD, RVOT obstruction, RV restrictive physiology, tamponade", mark:6, key:true, concepts:[["echo","echocardiogram","echocardiography"],["residual","rvot","obstruction","restrictive","tamponade","lesion","vsd"]]},
         {t:"Low-output bundle: preload to RV need, inodilator, lowest effective airway pressure, afterload control", mark:3, countConcepts:[["preload","filling","volume"],["inodilator","milrinone"],["airway pressure","mean airway","peep"],["afterload"]], fullAt:2},
@@ -310,7 +297,7 @@ const STATION = {
         {t:"Early VA-ECMO and catheter or surgical re-look if refractory", mark:6, key:true, concepts:[["ecmo"],["cath","catheter","re-look","relook","re-exploration","surgical","take back","theatre","operating room","reopen"]], weights:[0.65,0.35]}
       ]},
     { n:4, domain:"Decision-Making", marks:30, secs:150,
-      text:"On day 6, after feeds start, the chest drain gives 30 mL/kg/day of milky fluid. What is it, how do you prove it, and how do you manage it?", audio:["audio/newinfo.mp3","audio/q4.mp3"],
+      text:"On day 6, after feeds start, the chest drain gives 30 mL/kg/day of milky fluid. What is it, how do you prove it, and how do you manage it?",
       newInfo:"Drain fluid: triglycerides 3.2 mmol/L, white cells 2,400 with 92% lymphocytes.",
       items:[
         {t:"Chylothorax", mark:6, key:true, concepts:[["chylothorax","chyle","chylous"]]},
@@ -346,7 +333,12 @@ let examVoice = null;
 function pickVoice(){
   const vs = speechSynthesis.getVoices(); if(!vs.length) return null;
   const mode = document.getElementById("ttsSel").value;
-  const pref = ["Microsoft Sonia","Google UK English Female","Samantha","Microsoft Aria","Zira"];
+  const lists = {
+    natural: ["Microsoft Sonia","Google UK English Female","Samantha","Microsoft Aria","Zira"],
+    male: ["Microsoft Ryan","Daniel","Google UK English Male","Microsoft Guy","Alex"],
+    female: ["Microsoft Sonia","Google UK English Female","Samantha","Microsoft Jenny","Zira"]
+  };
+  const pref = lists[mode] || lists.natural;
   for(const p of pref){ const v = vs.find(v=>v.name.includes(p)); if(v) return v; }
   return vs.find(v=>v.lang && v.lang.startsWith("en-GB")) || vs.find(v=>v.lang && v.lang.startsWith("en")) || null;
 }
@@ -360,22 +352,8 @@ function beep(freq=880, dur=0.12, delay=0){
     o.start(audioCtx.currentTime+delay); o.stop(audioCtx.currentTime+delay+dur);
   }catch(_){}
 }
-let curAudio = null;
-function playAudio(files, done){
-  if(!files || !files.length){ done && done(); return; }
-  document.getElementById("exState").textContent = "EXAMINER — SPEAKING";
-  let i = 0;
-  const next = ()=>{
-    if(i >= files.length){ document.getElementById("exState").textContent = "EXAMINER"; done && done(); return; }
-    curAudio = new Audio(files[i++]);
-    curAudio.onended = next;
-    curAudio.onerror = ()=>{ document.getElementById("exState").textContent = "EXAMINER"; done && done(); };
-    curAudio.play().catch(()=>{ document.getElementById("exState").textContent = "EXAMINER"; done && done(); });
-  };
-  next();
-}
-function speakTTS(text, done){
-  if(!("speechSynthesis" in window)){ done && done(); return; }
+function speak(text, done){
+  if(document.getElementById("ttsSel").value==="off" || !("speechSynthesis" in window)){ done && done(); return; }
   speechSynthesis.cancel();
   examVoice = pickVoice();
   const u = new SpeechSynthesisUtterance(text);
@@ -386,20 +364,13 @@ function speakTTS(text, done){
   u.onerror = ()=>{ document.getElementById("exState").textContent = "EXAMINER"; done && done(); };
   speechSynthesis.speak(u);
 }
-function speak(text, done, audioFiles){
-  const mode = document.getElementById("ttsSel").value;
-  if(mode === "off"){ done && done(); return; }
-  if(mode === "human" && audioFiles && audioFiles.length){ playAudio(audioFiles, done); return; }
-  speakTTS(text, done);
-}
 
 /* ---------- exam flow ---------- */
 function startExam(){
   qi = 0; answers = STATION.questions.map(()=>"");
   show("v-exam");
   $("steps").innerHTML = STATION.questions.map(()=>'<div class="step"></div>').join("");
-  if(document.getElementById("ttsSel").value==="human"){ const a = new Audio("audio/start.mp3"); a.play().catch(()=>{}); }
-  if(!SR && document.getElementById("ansMode").value!=="type"){ $("typebox").classList.remove("hide"); $("micBtn").disabled = true; $("micstat").textContent = "Speech recognition unavailable here — type-in fallback is on"; }
+  if(!SR){ $("typebox").classList.remove("hide"); $("micBtn").disabled = true; $("micstat").textContent = "Speech recognition unavailable here — type-in fallback is on"; }
   loadQuestion();
 }
 function loadQuestion(){
@@ -413,11 +384,7 @@ function loadQuestion(){
   finalText = ""; $("typebox").value = ""; renderTranscript("");
   $("nextBtn").textContent = qi===3 ? "Finish & score ✓" : "Next question →";
   stopMic();
-  const typing = document.getElementById("ansMode").value === "type";
-  document.getElementById("typebox").classList.toggle("hide", !typing);
-  document.getElementById("transcript").classList.toggle("hide", typing);
-  document.getElementById("micBtn").style.display = typing ? "none" : "";
-  speak((q.newInfo? "New information. "+q.newInfo+" ":"") + q.text, ()=>{ if(SR && !typing) startMic(); }, q.audio);
+  speak((q.newInfo? "New information. "+q.newInfo+" ":"") + q.text, ()=>{ if(SR) startMic(); });
   startTimer(q.secs);
   beep(660, .1);
 }
@@ -434,14 +401,6 @@ function renderTranscript(interim){
   if(interim){ const sp=document.createElement("span"); sp.className="interim"; sp.textContent=(finalText?" ":"")+interim; el.appendChild(sp); }
   if(!finalText && !interim){ const sp=document.createElement("span"); sp.className="ph"; sp.textContent="Your spoken answer will appear here, word by word…"; el.appendChild(sp); }
 }
-const KEYPHRASES = [];
-STATION.questions.forEach(q=>q.items.forEach(it=>{ (it.concepts||it.countConcepts||[]).forEach(alts=>alts.forEach(a=>KEYPHRASES.push(a))); }));
-function altScore(t){ const n = norm(t); let s = 0; KEYPHRASES.forEach(p=>{ if(phraseHit(n, p)) s++; }); return s; }
-function bestAlt(result){
-  let best = result[0].transcript, bs = altScore(best);
-  for(let i=1;i<result.length;i++){ const s = altScore(result[i].transcript); if(s>bs){ bs = s; best = result[i].transcript; } }
-  return best.trim();
-}
 async function startLevelMeter(){
   try{
     const stream = await navigator.mediaDevices.getUserMedia({audio:true});
@@ -454,8 +413,8 @@ async function startLevelMeter(){
 }
 function startMic(){
   if(!SR || listening) return;
-  recog = new SR(); recog.lang = document.getElementById("recLang").value; recog.continuous = true; recog.interimResults = true; recog.maxAlternatives = 3;
-  recog.onresult = e => { let interim=""; for(let i=e.resultIndex;i<e.results.length;i++){ const r = e.results[i]; if(r.isFinal){ finalText += (finalText?" ":"") + bestAlt(r); } else interim += r[0].transcript; } renderTranscript(interim); };
+  recog = new SR(); recog.lang = "en-GB"; recog.continuous = true; recog.interimResults = true;
+  recog.onresult = e => { let interim=""; for(let i=e.resultIndex;i<e.results.length;i++){ if(e.results[i].isFinal) finalText += (finalText?" ":"") + e.results[i][0].transcript.trim(); else interim += e.results[i][0].transcript; } renderTranscript(interim); };
   recog.onend = ()=>{ if(listening){ try{ recog.start(); }catch(_){} } };
   recog.onerror = e => { if(e.error==="not-allowed"){ listening=false; setMicUI(); $("micstat").textContent="Microphone blocked — allow access or use the type-in box"; $("typebox").classList.remove("hide"); } };
   try{ recog.start(); listening = true; }catch(_){}
@@ -477,11 +436,19 @@ function nextQuestion(){
 }
 
 /* ---------- scoring ---------- */
-const NUMWORDS = {zero:"0",one:"1",two:"2",three:"3",four:"4",five:"5",six:"6",seven:"7",eight:"8",nine:"9",ten:"10"};
+const NUMWORDS = {zero:"0",one:"1",two:"2",three:"3",four:"4",five:"5",six:"6",seven:"7",eight:"8",nine:"9",ten:"10",eleven:"11",twelve:"12",thirteen:"13",fourteen:"14",fifteen:"15",sixteen:"16",seventeen:"17",eighteen:"18",nineteen:"19"};
+const TENSWORDS = {twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
 function stem(w){ return w.length>4 ? w.replace(/(ing|ed|es|s)$/,"") : w; }
 function norm(s){
   s = " " + s.toLowerCase().replace(/[^a-z0-9. ]/g," ").replace(/\s+/g," ") + " ";
+  /* compound tens first: "thirty five" -> "35", "eighty" -> "80" (spoken temperatures/percentages) */
+  Object.entries(TENSWORDS).forEach(([w,n])=>{
+    s = s.replace(new RegExp(" "+w+" (one|two|three|four|five|six|seven|eight|nine) ","g"), (m,u)=>" "+(n+ (+NUMWORDS[u]))+" ");
+    s = s.replace(new RegExp(" "+w+" ","g"), " "+n+" ");
+  });
   Object.entries(NUMWORDS).forEach(([w,n])=>{ s = s.replace(new RegExp(" "+w+" ","g"), " "+n+" "); });
+  /* spoken decimals: "1 point 1" -> "1.1" */
+  s = s.replace(/(\d) point (\d)/g, "$1.$2");
   return s;
 }
 function phraseHit(txt, phrase){
@@ -512,7 +479,6 @@ function scoreItem(item, txt){
   return {got:0, heard:[], total:0};
 }
 function finish(){
-  if(document.getElementById("ttsSel").value==="human"){ const a = new Audio("audio/end.mp3"); a.play().catch(()=>{}); }
   show("v-results");
   let total=0, html="", crit=[];
   const domains={};
